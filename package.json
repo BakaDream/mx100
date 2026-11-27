@@ -1,0 +1,9 @@
+{
+  "name": "mx100",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:pages": "node scripts/build-pages.mjs",
+    "dev:pages": "npx wrangler pages dev tmp/pages --port 8788"
+  }
+}

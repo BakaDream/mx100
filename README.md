@@ -189,6 +189,25 @@ HOST=127.0.0.1 PORT=8787 node server.mjs
 
 但修改端口会改变 `localStorage` 的来源，建议保持默认值。
 
+## Cloudflare Pages 部署
+
+仓库提供了 Cloudflare Pages 版本的 Worker，线上不需要运行 `server.mjs`：
+
+```bash
+node scripts/build-pages.mjs
+npx wrangler pages dev tmp/pages --port 8788
+```
+
+本地验证通过后部署：
+
+```bash
+npx wrangler login
+npx wrangler pages deploy
+```
+
+`_worker.js` 会处理 `/detail` 路由、RSC 数据、`/_next/image` 图片回退，
+并向 HTML 注入 `battery-live.js`。部署配置见 `cloudflare/README.md`。
+
 ## 验证情况
 
 当前镜像已完成以下验证：
