@@ -25,6 +25,14 @@ const MIME = {
   ".ttf": "font/ttf",
 };
 
+const BATTERY_SCRIPT = '<script src="/battery-live.js"></script>';
+
+function injectBatteryScript(buffer) {
+  const html = buffer.toString("utf8");
+  if (html.includes(BATTERY_SCRIPT) || !html.includes("</body>")) return buffer;
+  return Buffer.from(html.replace("</body>", `${BATTERY_SCRIPT}</body>`));
+}
+
 function safePath(urlPath) {
   let decoded;
   try {
@@ -57,9 +65,12 @@ async function sendFile(req, res, file, status = 200, contentType) {
     return send404(req, res);
   }
   const ext = path.extname(file).toLowerCase();
+  const transform = ext === ".html" ? injectBatteryScript : null;
+  const body = transform || req.method !== "HEAD" ? await readFile(file) : null;
+  const content = body ? transform?.(body) ?? body : null;
   const headers = {
     "Content-Type": contentType || MIME[ext] || "application/octet-stream",
-    "Content-Length": info.size,
+    "Content-Length": content ? content.length : info.size,
     "Cache-Control": file.includes(`${path.sep}_next${path.sep}static${path.sep}`)
       ? "public, max-age=31536000, immutable"
       : "no-cache",
@@ -70,8 +81,7 @@ async function sendFile(req, res, file, status = 200, contentType) {
     res.end();
     return;
   }
-  const body = await readFile(file);
-  res.end(body);
+  res.end(content || (await readFile(file)));
 }
 
 async function send404(req, res) {
